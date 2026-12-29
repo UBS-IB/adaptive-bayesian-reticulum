@@ -283,6 +283,38 @@ class AdaptiveBayesianReticulumTest(TestCase):
                     [[0.0, 0.5], [0.4, 0.5], [0.6, 0.5], [1.4, 0.5], [1.6, 0.5], [100, 0.5]])
                 ), expected, decimal=1)
 
+    def test_leaf_posteriors_match_final_weights(self) -> None:
+        np.random.seed(0)
+        X = np.random.uniform(0, 3, [90, 2])
+        y = ((X[:, 0] > 1) & (X[:, 0] < 2)).astype(int)
+
+        prior = np.array([1, 1])
+        model = AdaptiveBayesianReticulum(
+            prior=(1, 1),
+            n_iter=10,
+            learning_rate_init=1e-1,
+            n_gradient_descent_steps=200,
+            initial_relative_stiffness=2,
+            random_state=666)
+        model.fit(X, y)
+        self.assertGreaterEqual(model.get_depth(), 2)
+
+        Xa = np.hstack([np.ones((len(X), 1)), X])
+
+        def check(node, s_hat_parent):
+            s = 1 / (1 + np.exp(-Xa @ node.weights))
+            for child, posterior, s_hat in [
+                (node.left__child, node.posterior_left_, s_hat_parent * s),
+                (node.right_child, node.posterior_right, s_hat_parent * (1-s))
+            ]:
+                if child is None:
+                    k = np.array([s_hat[y == 0].sum(), s_hat[y == 1].sum()])
+                    assert_array_almost_equal(posterior, prior + k)
+                else:
+                    check(child, s_hat)
+
+        check(model.root_, np.ones(len(X)))
+
     def test_compute_d_err_d_weights(self) -> None:
         # create a toy problem
         prior = (1, 1)

@@ -89,16 +89,9 @@ class Node:
             n_gradient_descent_steps=n_gradient_descent_steps,
             prior=prior)
 
-        # 3. compute log-likelihoods of not splitting vs. splitting
-        log_p_data_no_split = self._compute_log_p_data_no_split(y, s_hat_parent, prior)
-        self.update_log_p_data_soft_split(Xa, y, s_hat_parent, prior, recursive=False)
-        log_p_data_split = self.log_p_data_left_ + self.log_p_data_right
-
-        # keep and complete
-        self.posterior_left_ = prior + self.k_left_
-        self.posterior_right = prior + self.k_right
-        self.log_p_data_split = log_p_data_split
-        self.log_p_data_no_split = log_p_data_no_split
+        # 3. compute posteriors and log-likelihoods of not splitting vs. splitting. the gradient
+        # descent also changes the weights of all nodes below this one, so update them as well
+        self.update_log_p_data_soft_split(Xa, y, s_hat_parent, prior, recursive=True)
 
         return True
 
@@ -380,6 +373,12 @@ class Node:
         betaln_prior = multivariate_betaln(prior)
         self.log_p_data_left_ = compute_log_p_data(prior, self.k_left_, betaln_prior)
         self.log_p_data_right = compute_log_p_data(prior, self.k_right, betaln_prior)
+
+        self.posterior_left_ = prior + self.k_left_
+        self.posterior_right = prior + self.k_right
+
+        self.log_p_data_split = self.log_p_data_left_ + self.log_p_data_right
+        self.log_p_data_no_split = self._compute_log_p_data_no_split(y, s_hat_parent, prior)
 
         if recursive:
             if self.left__child:
