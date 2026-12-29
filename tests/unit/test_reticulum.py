@@ -283,6 +283,17 @@ class AdaptiveBayesianReticulumTest(TestCase):
                     [[0.0, 0.5], [0.4, 0.5], [0.6, 0.5], [1.4, 0.5], [1.6, 0.5], [100, 0.5]])
                 ), expected, decimal=1)
 
+    def test_no_split_returns_original_labels(self) -> None:
+        X = np.array([[0.0, 0], [0.0, 1], [1.0, 2], [1.0, 3], [1.0, 4]])
+        for y in [np.array([1, 2, 1, 2, 1]), np.array([2, 1, 2, 1, 2]), np.array([-1, 1, -1, 1, 1])]:
+            model = AdaptiveBayesianReticulum(prior=(1, 1), pruning_factor=2, random_state=666)
+            model.fit(X, y)
+            self.assertIsNone(model.root_)
+
+            values, counts = np.unique(y, return_counts=True)
+            expected = values[np.argmax(counts)]
+            assert_array_equal(model.predict([[0, 0], [11, 99]]), [expected, expected])
+
     def test_compute_d_err_d_weights(self) -> None:
         # create a toy problem
         prior = (1, 1)

@@ -323,7 +323,8 @@ class AdaptiveBayesianReticulum(BaseEstimator, ClassifierMixin):
 
         if self.root_ is None:
             if predict_class:
-                return np.argmax(self.overall_proba_) * np.ones(n_data)
+                cls = np.full(n_data, np.argmax(self.overall_proba_))
+                return cls if self.classes_ is None else self.classes_[cls]
             else:
                 return self.overall_proba_ * np.ones((n_data, len(self.overall_proba_)))
 
